@@ -1,0 +1,39 @@
+name: Ders kaydi (deb + test)
+
+on:
+  push:
+    branches: [ ders-kaydi ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  deb:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # bookworm = Pardus 23 / ETAP 23 tabani, trixie = Pardus 25 tabani
+        image: [ "debian:bookworm", "debian:trixie" ]
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bagimliliklar
+        run: |
+          apt-get update
+          apt-get install -y devscripts equivs qt6-qpa-plugins fonts-dejavu-core
+          mk-build-deps --install --remove --tool 'apt-get -y --no-install-recommends' debian/control
+      - name: Testler
+        run: |
+          PATH=/usr/lib/qt6/libexec:$PATH meson setup build-test -Dtests=true -Dbackgrounds=$PWD/data/backgrounds
+          ninja -C build-test
+          QT_QPA_PLATFORM=offscreen meson test -C build-test --print-errorlogs
+      - name: Deb paketi
+        run: |
+          rm -rf build-test
+          dpkg-buildpackage -us -uc -b
+          mkdir -p out && mv ../*.deb out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pardus-pen-ders-kaydi-${{ strategy.job-index }}
+          path: out/*.deb

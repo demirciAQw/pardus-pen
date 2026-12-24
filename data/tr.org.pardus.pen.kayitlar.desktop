@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Pardus Pen Recordings
+Name[tr]=Pardus Kalem Kayıtları
+Comment=Lesson notebooks recorded from Pardus Pen
+Comment[tr]=Pardus Kalem ile tahtaya yazılanlardan ders defteri oluşturun
+Type=Application
+Terminal=false
+Exec=pardus-pen --kayitlar
+Icon=pardus-pen
+Categories=Qt;Education;X-Pardus-Apps;
+Keywords=defter;ders;kayıt;not;tahta;
+StartupWMClass=pardus-pen

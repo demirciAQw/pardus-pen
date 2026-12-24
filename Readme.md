@@ -1,4 +1,6 @@
 # Pardus Pen
+
+> **Bu çatal otomatik ders kaydı ekler.** Ayrıntılar: [DERS-KAYDI.md](DERS-KAYDI.md)
 Simple qt based pen application
 
 ## Features

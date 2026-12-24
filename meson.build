@@ -182,3 +182,4 @@ configure_file(
          }
 )
 install_data(meson.current_build_dir()/'tr.org.pardus.pen.desktop', install_dir : desktopdir)
+install_data('data/tr.org.pardus.pen.kayitlar.desktop', install_dir : desktopdir)
