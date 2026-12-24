@@ -7,6 +7,7 @@
 #include <widgets/OverView.h>
 #include <widgets/Button.h>
 #include <utils/Settings.h>
+#include <utils/RecorderHooks.h>
 #include <utils/misc.h>
 #include <tools/color.h>
 
@@ -132,6 +133,7 @@ void setupWidgets(){
         args4 << "set" << "org.gnome.mutter" << "overlay-key" << "'SUPER_L'";
         p4.execute("gsettings", args4);
     #endif
+        recorderShutdown();
         clearCache();
         enable_erc();
         exit(0);

@@ -25,6 +25,9 @@ src = [
     'src/utils/eta-keyboard.cpp',
     'src/utils/Storage.cpp',
     'src/utils/StrokeRecognition.cpp',
+    'src/utils/Recorder.cpp',
+    'src/utils/RecorderHooks.cpp',
+    'src/widgets/RecordingsWindow.cpp',
 ]
 
 version = '0.0.0'
@@ -139,6 +142,21 @@ desktopdir = get_option('prefix')/'share/applications'
 
 # executable file
 executable('pardus-pen', src, dependencies: qt_dep, link_args: link_args, install: true)
+
+if get_option('tests')
+    test_src = []
+    foreach f : src
+        if f != 'src/main.cpp'
+            test_src += f
+        endif
+    endforeach
+    recorder_test = executable('pardus-pen-test', test_src + ['tests/recorder_test.cpp'],
+        dependencies: qt_dep, link_args: link_args, install: false)
+    test_env = ['QT_QPA_PLATFORM=offscreen']
+    test('recorder', recorder_test, env: test_env, timeout: 300)
+    test('recorder-sigterm', recorder_test, args: ['term'], env: test_env, timeout: 300)
+    test('recorder-sigkill', recorder_test, args: ['kill'], env: test_env, timeout: 300)
+endif
 install_data('data/tr.org.pardus.pen.svg', install_dir : icondir, rename: get_option('icon-name') +'.svg')
 install_data('data/tr.org.pardus.pen.mime.xml', install_dir : get_option('prefix') / 'share/mime/packages/')
 

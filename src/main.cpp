@@ -5,6 +5,7 @@
 #include <QColorDialog>
 #include <QProcess>
 #include <QTranslator>
+#include <algorithm>
 
 #include <stdlib.h>
 #include <locale.h>
@@ -17,6 +18,9 @@
 
 #include <utils/eta-keyboard.h>
 #include <utils/misc.h>
+#include <utils/Recorder.h>
+#include <utils/RecorderHooks.h>
+#include <widgets/RecordingsWindow.h>
 
 
 bool is_wayland;
@@ -58,6 +62,51 @@ static bool detect_etap(){
     }
     fclose(f);
     return false;
+}
+
+// pardus-pen --defter-pdf CIKTI.pdf [--ders AD] [--baslangic yyyy-MM-dd]
+//            [--bitis yyyy-MM-dd] [--oturum KLASOR]... [--kok KAYIT_KLASORU]
+static int exportNotebookCli(const QStringList &args, const QString &root) {
+    QString out, lesson;
+    QDate from, to;
+    QStringList dirs;
+    for (int i = 1; i < args.size(); i++) {
+        QString next = i + 1 < args.size() ? args[i + 1] : QString();
+        if (args[i] == QStringLiteral("--defter-pdf")) { out = next; i++; }
+        else if (args[i] == QStringLiteral("--ders")) { lesson = next; i++; }
+        else if (args[i] == QStringLiteral("--baslangic")) { from = QDate::fromString(next, Qt::ISODate); i++; }
+        else if (args[i] == QStringLiteral("--bitis")) { to = QDate::fromString(next, Qt::ISODate); i++; }
+        else if (args[i] == QStringLiteral("--oturum")) { dirs << next; i++; }
+        else if (args[i] == QStringLiteral("--kok")) { i++; }
+    }
+    if (out.isEmpty()) {
+        fprintf(stderr, "Kullanım: pardus-pen --defter-pdf CIKTI.pdf [--ders AD] "
+                        "[--baslangic yyyy-MM-dd] [--bitis yyyy-MM-dd] [--oturum KLASOR] [--kok KLASOR]\n");
+        return 2;
+    }
+    if (dirs.isEmpty()) {
+        rec::Timetable tt;
+        tt.load(rec::timetablePath(root));
+        QList<SessionInfo> all = listSessions(root, tt);
+        std::reverse(all.begin(), all.end());
+        for (const SessionInfo &s : all) {
+            QDate d = QDateTime::fromMSecsSinceEpoch(s.start).date();
+            if (from.isValid() && d < from) continue;
+            if (to.isValid() && d > to) continue;
+            if (!lesson.isEmpty() && s.lesson.compare(lesson, Qt::CaseInsensitive) != 0) continue;
+            dirs << s.dir;
+        }
+    }
+    NotebookExportOptions opt;
+    if (!lesson.isEmpty()) opt.title = lesson + QStringLiteral(" defteri");
+    QString err;
+    int pages = 0;
+    if (!exportNotebookPdf(dirs, out, opt, &err, &pages)) {
+        fprintf(stderr, "%s\n", err.toLocal8Bit().constData());
+        return 1;
+    }
+    printf("%d ders, %d sayfa: %s\n", (int)dirs.size(), pages, out.toLocal8Bit().constData());
+    return 0;
 }
 
 int main(int argc, char *argv[]) {
@@ -139,7 +188,28 @@ int main(int argc, char *argv[]) {
         is_wayland = true;
     }
 
+    // Recordings viewer and notebook export (no drawing window)
+    {
+        QStringList args = app.arguments();
+        auto argValue = [&](const QString &name) -> QString {
+            int i = args.indexOf(name);
+            return (i >= 0 && i + 1 < args.size()) ? args[i + 1] : QString();
+        };
+        QString root = argValue(QStringLiteral("--kok"));
+        if (root.isEmpty()) root = recorderRoot();
+        if (args.contains(QStringLiteral("--kayitlar")) || args.contains(QStringLiteral("--recordings"))) {
+            enable_erc();
+            runRecordingsWindow(root);
+            return app.exec();
+        }
+        if (args.contains(QStringLiteral("--defter-pdf"))) {
+            enable_erc();
+            return exportNotebookCli(args, root);
+        }
+    }
+
     mainWindowInit();
+    recorderInit();
 
     #ifdef DBUS
     if(!get_bool("dbus_init")){
@@ -149,7 +219,7 @@ int main(int argc, char *argv[]) {
     #endif
 
 #ifdef LIBARCHIVE
-    if (argc > 1) {
+    if (argc > 1 && argv[1][0] != '-') {
         openFile( QString(argv[1]));
     }
 #endif

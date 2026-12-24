@@ -8,6 +8,7 @@
 #include <widgets/ScreenshotWidget.h>
 #include <widgets/Button.h>
 #include <utils/Settings.h>
+#include <utils/RecorderHooks.h>
 #include <utils/Archive.h>
 #include <utils/misc.h>
 
@@ -82,6 +83,7 @@ public:
         msgBox.addButton(QMessageBox::No);
         msgBox.setDefaultButton(QMessageBox::No);
         if(msgBox.exec() == QMessageBox::Yes){
+            recorderShutdown();
             clearCache();
             enable_erc();
             exit(0);

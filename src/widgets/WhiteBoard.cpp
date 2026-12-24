@@ -12,6 +12,7 @@
 #include <widgets/DrawingWidget.h>
 #include <widgets/Button.h>
 #include <utils/Settings.h>
+#include <utils/RecorderHooks.h>
 
 WhiteBoard::WhiteBoard(QWidget *parent) : QWidget(parent) {
     setStyleSheet("background: none");
@@ -58,6 +59,7 @@ void WhiteBoard::setImage(QImage image){
 }
 
 void WhiteBoard::updateTransform(){
+    boardGeneration++;
     int w = mainWindow->geometry().width();
     int h = mainWindow->geometry().height();
     if (!ratios.contains(drawing->getPageNum())

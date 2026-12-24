@@ -7,6 +7,7 @@
 #include <utils/Settings.h>
 #include <utils/misc.h>
 #include "utils/StrokeRecognition.h"
+#include <utils/RecorderHooks.h>
 
 #ifdef QPRINTER
 #include <QPrinter>
@@ -92,6 +93,7 @@ void DrawingWidget::addImage(QImage img){
     images.last_image_num++;
     images.image_count = images.last_image_num;
     images.saveValue(images.last_image_num, img.copy());
+    recorderCapture(img, recorderKindForPen(penType, penStyle));
     updateGui();
 }
 
@@ -123,6 +125,7 @@ void DrawingWidget::clear() {
     image.fill(QColor("transparent"));
     images.clear();
     pages.saveValue(pages.last_page_num, images);
+    recorderCapture(image, "clear");
     update();
 }
 
@@ -211,7 +214,7 @@ void DrawingWidget::goPage(int num){
     board->setOverlayType(images.overlayType);
     board->updateTransform();
     board->update();
-
+    recorderCapture(image, "page");
 }
 
 void DrawingWidget::goPreviousPage(){
@@ -227,6 +230,7 @@ void DrawingWidget::goPrevious(){
     }
     images.last_image_num--;
     loadImage(images.last_image_num);
+    recorderCapture(image, "undo");
 }
 
 
@@ -236,6 +240,7 @@ void DrawingWidget::goNext(){
     }
     images.last_image_num++;
     loadImage(images.last_image_num);
+    recorderCapture(image, "redo");
 }
 
 void DrawingWidget::setPen(int type){
