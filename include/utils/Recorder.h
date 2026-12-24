@@ -94,6 +94,9 @@ struct RecEvent {
     int bg = rec::PAGE_WHITE;
     int ov = rec::OVERLAY_BLANK;
     QString file;         // relative to session dir, empty if no change
+    // times of earlier strokes merged into this event when the board was
+    // too busy to store them one by one (the content is never lost)
+    QList<qint64> merged;
 
     bool isInkEvent() const;
 };
@@ -252,6 +255,7 @@ private:
         QImage img;
         int bg = rec::PAGE_WHITE;
         int ov = rec::OVERLAY_BLANK;
+        QList<qint64> merged;
     };
     struct PageCache {
         QImage last;          // ARGB32 premultiplied
@@ -288,6 +292,7 @@ private:
     qint64 lastT = 0;
     qint64 lastSync = 0;
     bool dirty = false;
+    QStringList unsynced;     // files written since the last sync
     int sessionSlot = -1;
     int sessionEvents = 0;
     QMap<int, int> slotCounts;

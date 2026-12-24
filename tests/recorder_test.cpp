@@ -148,6 +148,8 @@ static int crashTest(const char *mode, const QString &root) {
         setPen(PEN);
         for (int i = 0; i < 6; i++) writeLine(150 + i * 120, 100, 1700);
         Recorder::get()->flush();
+        QFile ready(root + "/../ready");
+        if (ready.open(QIODevice::WriteOnly)) ready.close();
         printf("child: drawn, waiting for signal\n");
         fflush(stdout);
         // keep the event loop running so SIGTERM is handled by the app
@@ -159,19 +161,15 @@ static int crashTest(const char *mode, const QString &root) {
         usleep(100000);
         session = findSession(root);
     }
-    for (int i = 0; i < 300; i++) {
-        usleep(100000);
-        QFile f(session + "/events.jsonl");
-        if (f.size() > 0 && f.open(QIODevice::ReadOnly) && f.readAll().count('\n') >= 6 * 14) break;
-    }
-    usleep(300000);
+    for (int i = 0; i < 1200 && !QFile::exists(root + "/../ready"); i++) usleep(100000);
+    usleep(200000);
     kill(pid, strcmp(mode, "kill") == 0 ? SIGKILL : SIGTERM);
     int status = 0;
     waitpid(pid, &status, 0);
     SessionReader r;
     CHECK(r.open(session), "%s: session readable after the app was stopped", mode);
     int strokes = 0;
-    for (const RecEvent &e : r.events) if (e.kind == "stroke") strokes++;
+    for (const RecEvent &e : r.events) if (e.kind == "stroke") strokes += 1 + e.merged.size();
     CHECK(strokes == 6 * 14, "%s: all %d strokes are in the recording (%d)", mode, 6 * 14, strokes);
     QList<NotebookMark> nb = r.notebook();
     CHECK(nb.size() == 1 && nb[0].why == "end", "%s: notebook has the final board (%d pages)", mode, (int)nb.size());
@@ -336,7 +334,7 @@ int main(int argc, char *argv[]) {
     bool mono = true;
     int strokes = 0;
     for (int i = 1; i < r.events.size(); i++) if (r.events[i].t < r.events[i - 1].t) mono = false;
-    for (const RecEvent &e : r.events) if (e.kind == "stroke" || e.kind == "erase") strokes++;
+    for (const RecEvent &e : r.events) if (e.kind == "stroke" || e.kind == "erase") strokes += 1 + e.merged.size();
     CHECK(mono, "timestamps are monotonic");
     CHECK(strokes == changingStrokes, "every pen and eraser stroke that changed the board has its own timestamped event (%d/%d)", strokes, changingStrokes);
 

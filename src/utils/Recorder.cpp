@@ -291,6 +291,11 @@ static QJsonObject eventToJson(const RecEvent &ev) {
     o[QStringLiteral("bg")] = ev.bg;
     o[QStringLiteral("ov")] = ev.ov;
     if (!ev.file.isEmpty()) o[QStringLiteral("f")] = ev.file;
+    if (!ev.merged.isEmpty()) {
+        QJsonArray ts;
+        for (qint64 t : ev.merged) ts.append((double)t);
+        o[QStringLiteral("ts")] = ts;
+    }
     return o;
 }
 
@@ -310,6 +315,7 @@ static bool eventFromJson(const QJsonObject &o, RecEvent &ev) {
     ev.bg = o.value(QStringLiteral("bg")).toInt(PAGE_WHITE);
     ev.ov = o.value(QStringLiteral("ov")).toInt(OVERLAY_BLANK);
     ev.file = o.value(QStringLiteral("f")).toString();
+    for (const QJsonValue &v : o.value(QStringLiteral("ts")).toArray()) ev.merged.append((qint64)v.toDouble());
     // never allow paths outside of the session directory
     if (ev.file.contains(QStringLiteral("..")) || ev.file.startsWith(QLatin1Char('/'))) ev.file.clear();
     return true;
@@ -397,6 +403,7 @@ void Recorder::capture(const QImage &ink, int page, const QString &kind,
         Item &last = queue.last();
         if (last.type == INK && last.page == page && isAdditiveKind(last.kind)) {
             last.img = ink;
+            last.merged.append(last.t);
             last.t = it.t;
             dropped++;
             return;
@@ -681,6 +688,7 @@ bool Recorder::writeImage(const QImage &img, const QString &rel, const char *fmt
         QFile::remove(dir + QLatin1Char('/') + rel);
         return false;
     }
+    unsynced.append(dir + QLatin1Char('/') + rel);
     dirty = true;
     return true;
 }
@@ -691,18 +699,22 @@ void Recorder::syncIfNeeded(bool force) {
     if (!force && now - lastSync < 5000) return;
     lastSync = now;
     dirty = false;
-    // Smart boards are often switched off at the power button.
-    // syncfs pushes both the journal and the frame files to the disk.
+    // Smart boards are often switched off at the power button. Push the
+    // new frames, the journal and the directory entries to the disk.
+    // Only our own files are synced, never the whole file system.
+    auto syncPath = [](const QString &path, bool isDir) {
+        int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | (isDir ? O_DIRECTORY : 0) | O_CLOEXEC);
+        if (fd < 0) return;
+        if (isDir) fsync(fd);
+        else fdatasync(fd);
+        ::close(fd);
+    };
+    for (const QString &f : unsynced) syncPath(f, false);
+    unsynced.clear();
     int fd = journal.handle();
-    if (fd >= 0) {
-#ifdef __linux__
-        if (syncfs(fd) != 0) {
-            fdatasync(fd);
-        }
-#else
-        fsync(fd);
-#endif
-    }
+    if (fd >= 0) fdatasync(fd);
+    syncPath(dir + QStringLiteral("/frames"), true);
+    syncPath(dir, true);
 }
 
 void Recorder::writeBackground(int page, PageCache &pc, qint64 t) {
@@ -837,6 +849,7 @@ void Recorder::processInk(Item &item) {
     ev.full = img.size();
     ev.bg = item.bg;
     ev.ov = item.ov;
+    ev.merged = item.merged;
 
     qint64 added = 0, removed = 0;
     if (changed) {

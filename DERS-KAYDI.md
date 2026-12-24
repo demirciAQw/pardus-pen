@@ -57,7 +57,9 @@ Hiçbir düğmeye basması gerekmez.
 
 `t` Unix zamanı (ms), `p` sayfa, `k` olay türü (`stroke`, `erase`, `shape`,
 `text`, `select`, `undo`, `redo`, `clear`, `page`), `add`/`del` eklenen ve
-silinen mürekkep pikseli sayısıdır.
+silinen mürekkep pikseli sayısıdır. Tahta çok meşgulken art arda gelen kalem
+çizgileri tek olayda birleşebilir. Bu durumda önceki çizgilerin zamanları
+`ts` dizisinde saklanır, hiçbir yazı ve zaman damgası kaybolmaz.
 
 ## Ders programı
 
