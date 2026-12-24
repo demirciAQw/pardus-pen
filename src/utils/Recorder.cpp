@@ -223,6 +223,15 @@ QString kindName(const QString &kind) {
     return names.value(kind, kind);
 }
 
+QString markName(const QString &why) {
+    if (why == QStringLiteral("erase")) return QStringLiteral("silinmeden önce");
+    if (why == QStringLiteral("clear")) return QStringLiteral("temizlenmeden önce");
+    if (why == QStringLiteral("undo")) return QStringLiteral("geri alınmadan önce");
+    if (why == QStringLiteral("end")) return QStringLiteral("son hali");
+    if (why == QStringLiteral("manual")) return QStringLiteral("elle eklendi");
+    return kindName(why);
+}
+
 QString dayName(const QDate &date) {
     static const char *names[] = {"", "Pazartesi", "Salı", "Çarşamba", "Perşembe",
                                   "Cuma", "Cumartesi", "Pazar"};
@@ -1476,10 +1485,7 @@ bool exportNotebookPdf(const QStringList &sessionDirs, const QString &pdfPath,
             if (opt.header) {
                 QDateTime t0 = QDateTime::fromMSecsSinceEpoch(m.t0);
                 QDateTime t = QDateTime::fromMSecsSinceEpoch(m.t);
-                QString why = m.why == QStringLiteral("erase") || m.why == QStringLiteral("clear") ||
-                                      m.why == QStringLiteral("undo")
-                                  ? QStringLiteral("silinmeden önceki hali")
-                                  : kindName(m.why);
+                QString why = markName(m.why);
                 QString left = QStringLiteral("%1   %2 %3")
                                    .arg(e.info.lesson.isEmpty() ? QStringLiteral("Ders") : e.info.lesson,
                                         t.toString(QStringLiteral("dd.MM.yyyy")), dayName(t.date()));

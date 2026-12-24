@@ -74,6 +74,8 @@ struct Timetable {
 QString timetablePath(const QString &root);
 QString formatDuration(qint64 ms);
 QString kindName(const QString &kind);
+// human readable reason of a notebook page
+QString markName(const QString &why);
 QString dayName(const QDate &date);
 
 } // namespace rec

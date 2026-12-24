@@ -25,6 +25,7 @@
 #include <QProcess>
 #include <QDirIterator>
 #include <QPainter>
+#include <QListWidget>
 #include <algorithm>
 #include <cstring>
 
@@ -34,6 +35,7 @@
 #include <utils/Settings.h>
 #include <utils/Recorder.h>
 #include <utils/RecorderHooks.h>
+#include <widgets/RecordingsWindow.h>
 
 #include <cstdio>
 #include <csignal>
@@ -364,6 +366,22 @@ int main(int argc, char *argv[]) {
     QDirIterator it(session, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext()) { it.next(); bytes += it.fileInfo().size(); }
     printf("     recording size: %.1f KB for %d events\n", bytes / 1024.0, (int)r.events.size());
+
+    // recordings viewer opens on this recording and shows the notebook
+    {
+        runRecordingsWindow(root);
+        for (int i = 0; i < 20; i++) { QApplication::processEvents(); QThread::msleep(10); }
+        QWidget *viewer = nullptr;
+        for (QWidget *w : QApplication::topLevelWidgets())
+            if (w->isVisible() && w->windowTitle() == QStringLiteral("Pardus Kalem Kayıtları")) viewer = w;
+        CHECK(viewer != nullptr, "recordings viewer window opens");
+        if (viewer) {
+            QListWidget *thumbs = viewer->findChild<QListWidget *>();
+            CHECK(thumbs && thumbs->count() == 5, "viewer lists the 5 notebook pages (%d)", thumbs ? thumbs->count() : -1);
+            if (getenv("VIEWER_SHOT")) viewer->grab().save(QString::fromLocal8Bit(getenv("VIEWER_SHOT")));
+            viewer->close();
+        }
+    }
 
     printf(failures ? "\n%d FAILURES\n" : "\nALL OK\n", failures);
     return failures ? 1 : 0;

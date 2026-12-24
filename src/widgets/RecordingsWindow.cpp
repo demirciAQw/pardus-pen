@@ -208,6 +208,7 @@ RecordingsWindow::RecordingsWindow(const QString &r) : root(r) {
     split->setStretchFactor(0, 1);
     split->setStretchFactor(1, 4);
     split->setStretchFactor(2, 1);
+    split->setSizes({320, 1300, 300});
 
     renderTimer = new QTimer(this);
     renderTimer->setSingleShot(true);
@@ -404,7 +405,7 @@ void RecordingsWindow::fillThumbs() {
         QPixmap px = img.isNull() ? QPixmap() :
             QPixmap::fromImage(img.scaled(thumbs->iconSize(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
         auto *it = new QListWidgetItem(QIcon(px),
-            QStringLiteral("%1 · %2").arg(fmtTime(m.t, "HH:mm:ss"), rec::kindName(m.why)));
+            QStringLiteral("%1 · %2").arg(fmtTime(m.t, "HH:mm:ss"), rec::markName(m.why)));
         thumbs->addItem(it);
     }
     thumbs->blockSignals(false);
