@@ -156,6 +156,10 @@ if get_option('tests')
     test('recorder', recorder_test, env: test_env, timeout: 300)
     test('recorder-sigterm', recorder_test, args: ['term'], env: test_env, timeout: 300)
     test('recorder-sigkill', recorder_test, args: ['kill'], env: test_env, timeout: 300)
+    timetable_test = executable('pardus-pen-timetable-test',
+        ['src/utils/Recorder.cpp', 'tests/timetable_test.cpp'],
+        dependencies: qt_dep, link_args: link_args, install: false)
+    test('timetable', timetable_test, env: test_env, timeout: 120)
 endif
 install_data('data/tr.org.pardus.pen.svg', install_dir : icondir, rename: get_option('icon-name') +'.svg')
 install_data('data/tr.org.pardus.pen.mime.xml', install_dir : get_option('prefix') / 'share/mime/packages/')

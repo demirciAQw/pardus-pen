@@ -370,11 +370,11 @@ static bool isAdditiveKind(const QString &k) {
 }
 
 void Recorder::capture(const QImage &ink, int page, const QString &kind,
-                       int pageType, int overlayType) {
+                       int pageType, int overlayType, qint64 t) {
     if (ink.isNull()) return;
     Item it;
     it.type = INK;
-    it.t = nowMs();
+    it.t = t > 0 ? t : nowMs();
     it.page = page;
     it.kind = kind;
     it.img = ink; // implicitly shared, no copy here

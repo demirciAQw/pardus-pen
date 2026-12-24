@@ -225,9 +225,9 @@ public:
     static void shutdown();
     static Recorder *get();
 
-    // UI thread: cheap, never blocks on disk.
+    // UI thread: cheap, never blocks on disk. t = 0 means now.
     void capture(const QImage &ink, int page, const QString &kind,
-                 int pageType, int overlayType);
+                 int pageType, int overlayType, qint64 t = 0);
     void captureBackground(const QImage &board, int page, int pageType, int overlayType);
     void captureScreen(const QImage &screen, int page);
 
