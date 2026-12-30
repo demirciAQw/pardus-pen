@@ -3,7 +3,7 @@
 ## Akıllı tahtaya kurulum (ETAP 23)
 
 ```
-pkill -x pardus-pen; DEB="$(ls -t "$(xdg-user-dir DOWNLOAD)"/pardus-pen_*etap23*.deb | head -n 1)" && sudo apt install -y --allow-downgrades "$DEB" && sudo apt-mark hold pardus-pen && echo "KURULUM TAMAM"
+DEB="$(ls -t "$(xdg-user-dir DOWNLOAD)"/pardus-pen_*etap23*.deb | head -n 1)" && T="$(mktemp -d)" && chmod 755 "$T" && dpkg-deb -R "$DEB" "$T/p" && sed -i 's/, *qt6-svg-plugins//' "$T/p/DEBIAN/control" && dpkg-deb --root-owner-group -b "$T/p" "$T/pardus-pen.deb" && sudo apt install -y --allow-downgrades "$T/pardus-pen.deb" && sudo apt-mark hold pardus-pen && echo "KURULUM TAMAM"
 ```
 
 > **Bu çatal otomatik ders kaydı ekler.** Ayrıntılar: [DERS-KAYDI.md](DERS-KAYDI.md)
