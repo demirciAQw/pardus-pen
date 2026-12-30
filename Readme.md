@@ -2,20 +2,9 @@
 
 ## Akıllı tahtaya kurulum (ETAP 23)
 
-**etapadmin** hesabıyla gir ve Pardus Kalem'i kapat. [Sürüm sayfasından](https://github.com/demirciAQw/pardus-pen/releases/tag/v4.4.0-derskaydi1) adında `etap23` geçen paketi indir, **İndirilenler** klasöründe uçbirim aç, şunu yapıştır:
-
 ```
-sudo apt install ./pardus-pen_*etap23*.deb && sudo apt-mark hold pardus-pen
+pkill -x pardus-pen; DEB="$(ls -t "$(xdg-user-dir DOWNLOAD)"/pardus-pen_*etap23*.deb | head -n 1)" && sudo apt install -y --allow-downgrades "$DEB" && sudo apt-mark hold pardus-pen && echo "KURULUM TAMAM"
 ```
-
-**Ya da** hiçbir şey indirmeden, herhangi bir uçbirime şunu yapıştır (paketi kendisi indirir ve kurar):
-
-```
-wget -O /tmp/pardus-pen_etap23.deb "https://github.com/demirciAQw/pardus-pen/releases/download/v4.4.0-derskaydi1/pardus-pen_4.4.0%2Bderskaydi1_pardus23-etap23_amd64.deb" && sudo apt install /tmp/pardus-pen_etap23.deb && sudo apt-mark hold pardus-pen
-```
-
-Uçbirimde yapıştırma: **Ctrl+Shift+V**
-
 
 > **Bu çatal otomatik ders kaydı ekler.** Ayrıntılar: [DERS-KAYDI.md](DERS-KAYDI.md)
 Simple qt based pen application
